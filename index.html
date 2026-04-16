@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重生之我在大厂打螺丝</title>
+    <style>
+        :root { --primary: #FF5000; /* 淘宝橙 */ --bg: #f4f5f7; --card-bg: #fff; --text-main: #2c3e50; --text-sub: #7f8c8d; --danger: #e74c3c; --success: #27ae60; }
+        body { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; background-color: var(--bg); color: var(--text-main); margin: 0; padding: 10px; display: flex; justify-content: center; overflow-x: hidden; }
+        #game-container { width: 100%; max-width: 750px; background: var(--card-bg); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); display: flex; flex-direction: column; height: 95vh; position: relative; }
+        header { background-color: var(--primary); color: white; padding: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; border-radius: 12px 12px 0 0; }
+        
+        #role-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); border-radius: 12px; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .role-card { width: 80%; background: #fff; border: 2px solid #ffe8d6; padding: 15px; margin-bottom: 15px; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .role-card:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .role-title { font-size: 1.2rem; font-weight: bold; color: var(--primary); margin-bottom: 5px; }
+        .role-desc { font-size: 0.9rem; color: #555; }
+
+        #stats-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 15px; background: #fff8f3; border-bottom: 1px solid #ffe8d6; }
+        .stat-item { text-align: center; font-size: 0.85rem; color: var(--text-sub); }
+        .stat-value { font-weight: bold; font-size: 1.05rem; color: var(--text-main); margin-top: 4px; }
+        #tags-bar { grid-column: span 4; display: flex; flex-wrap: wrap; gap: 5px; padding-top: 8px; border-top: 1px dashed #fadcd9; margin-top: 5px; }
+        .tag { background: #eee; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; color: #555; }
+        .tag-role { background: var(--primary); color: white; font-weight: bold; }
+        
+        #main-content { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; }
+        #event-title { font-size: 1.3rem; font-weight: bold; color: var(--primary); margin-bottom: 15px; border-left: 4px solid var(--primary); padding-left: 10px; }
+        #event-text { font-size: 1.05rem; line-height: 1.6; margin-bottom: 25px; color: #34495e; background: #fafafa; padding: 15px; border-radius: 8px; }
+        #choices { display: flex; flex-direction: column; gap: 12px; }
+        button { padding: 12px 15px; border: 1px solid #dcdde1; background: white; color: var(--text-main); border-radius: 8px; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; text-align: left; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        button:hover:not(:disabled) { border-color: var(--primary); transform: translateX(5px); box-shadow: 0 4px 10px rgba(255, 80, 0, 0.1); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; background: #f5f5f5; }
+        .choice-hint { font-size: 0.85rem; color: var(--text-sub); display: block; margin-top: 6px; }
+        .role-tag-in-choice { color: var(--primary); font-weight: bold; margin-right: 5px; }
+        
+        #log-panel { height: 160px; background: #1e272e; color: #d2dae2; padding: 12px; font-family: 'Consolas', monospace; font-size: 0.85rem; overflow-y: auto; border-radius: 0 0 12px 12px; }
+        .log-entry { margin-bottom: 6px; border-bottom: 1px dashed #485460; padding-bottom: 4px; }
+        .log-sys { color: #0fb9b1; } .log-bad { color: #ff3f34; } .log-good { color: #0be881; } .log-money { color: #ffd32a; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="role-screen">
+        <h2 style="color:var(--primary); margin-bottom: 20px;">选择你的大厂职业</h2>
+        <div class="role-card" onclick="startGame('frontend')">
+            <div class="role-title">💻 前端开发 (P5)</div>
+            <div class="role-desc">技能：React/Vue、切图。<br>特点：掉血快，但涨薪稳，经常和产品经理吵架。</div>
+        </div>
+        <div class="role-card" onclick="startGame('pm')">
+            <div class="role-title">📈 产品经理 (P5)</div>
+            <div class="role-desc">技能：画Axure、写PRD、拉会对齐。<br>特点：靠嘴输出，天天背锅，但也最容易出风头。</div>
+        </div>
+        <div class="role-card" onclick="startGame('ops')">
+            <div class="role-title">🛒 淘宝运营 (P5)</div>
+            <div class="role-desc">技能：报活动、搞流量、坑位产出。<br>特点：与 GMV 强绑定，双十一最累，奖金上限极高。</div>
+        </div>
+        <div class="role-card" onclick="startGame('finance')">
+            <div class="role-title">💰 财务/业务BP (P5)</div>
+            <div class="role-desc">技能：卡预算、贴发票、流程卡点。<br>特点：血量稳定，不容易被开除，但容易得罪所有人。</div>
+        </div>
+    </div>
+
+    <header>重生之我在大厂打螺丝</header>
+    
+    <div id="stats-panel">
+        <div class="stat-item">进度<div class="stat-value" id="stat-year">第1年 上</div></div>
+        <div class="stat-item">职级<div class="stat-value" id="stat-title">P5</div></div>
+        <div class="stat-item">存款<div class="stat-value" id="stat-savings">5.0万</div></div>
+        <div class="stat-item">健康<div class="stat-value" id="stat-health">100</div></div>
+        <div class="stat-item">绩效<div class="stat-value" id="stat-kpi">70</div></div>
+        <div class="stat-item">期权<div class="stat-value" id="stat-stock">0股</div></div>
+        <div class="stat-item">资产<div class="stat-value" id="stat-assets" style="font-size:0.9rem">无房无车</div></div>
+        <div class="stat-item">贷款<div class="stat-value" id="stat-debt" style="color:var(--danger)">0万</div></div>
+        <div id="tags-bar"></div>
+    </div>
+
+    <div id="main-content">
+        <div id="event-title"></div>
+        <div id="event-text"></div>
+        <div id="choices"></div>
+    </div>
+
+    <div id="log-panel">
+        <div class="log-entry log-sys">系统初始化。打卡成功。欢迎来到西溪园区打螺丝。</div>
+    </div>
+</div>
+
+<script>
+const ROLE_CONFIG = {
+    'frontend': { name: '前端开发', hp_mod: -5, kpi_mod: 0 },
+    'pm': { name: '产品经理', hp_mod: 0, kpi_mod: -5 },
+    'ops': { name: '淘宝运营', hp_mod: -10, kpi_mod: 5 },
+    'finance': { name: '财务BP', hp_mod: 5, kpi_mod: -5 }
+};
+
+let state = {
+    role: '', roleName: '', year: 1, half: 1,
+    titleLevel: 5, salary: 2.0, savings: 5.0, debt: 0, health: 100, kpi: 70, stock: 0,
+    hasHouse: false, hasCar: false, flags: {}, isGameOver: false, eventQueue: [] 
+};
+
+const titles = { 5: "P5(初级)", 6: "P6(高级)", 7: "P7(专家)", 8: "P8(高专)", 9: "P9(资深)" };
+
+function log(msg, type = "") {
+    const p = document.getElementById("log-panel");
+    const e = document.createElement("div");
+    e.className = `log-entry ${type}`;
+    e.innerText = `[Y${state.year} H${state.half}] ${msg}`;
+    p.appendChild(e); p.scrollTop = p.scrollHeight;
+}
+
+function updateUI() {
+    document.getElementById("stat-year").innerText = `第${state.year}年 ${state.half===1?'上':'下'}`;
+    document.getElementById("stat-title").innerText = titles[state.titleLevel] || `P${state.titleLevel}`;
+    document.getElementById("stat-savings").innerText = `${state.savings.toFixed(1)}万`;
+    document.getElementById("stat-health").innerText = state.health;
+    document.getElementById("stat-health").style.color = state.health < 40 ? "red" : "inherit";
+    document.getElementById("stat-kpi").innerText = state.kpi;
+    document.getElementById("stat-kpi").style.color = state.kpi < 60 ? "red" : "inherit";
+    document.getElementById("stat-stock").innerText = `${state.stock}股`;
+    document.getElementById("stat-assets").innerText = state.hasHouse ? "🏠" : (state.hasCar ? "🚗" : "无");
+    document.getElementById("stat-debt").innerText = `${state.debt.toFixed(1)}万`;
+
+    const tagsBar = document.getElementById("tags-bar");
+    tagsBar.innerHTML = `<span class='tag tag-role'>职业: ${state.roleName}</span>`;
+    if (state.flags.pua_victim) tagsBar.innerHTML += "<span class='tag' style='color:purple'>职场大冤种</span>";
+    if (state.flags.boss_fav) tagsBar.innerHTML += "<span class='tag' style='color:green'>老板红人</span>";
+    if (state.flags.fire_risk) tagsBar.innerHTML += "<span class='tag' style='color:red'>被优化边缘</span>";
+}
+
+function checkGameOver() {
+    if (state.health <= 0) { endGame("【住进ICU】长期的高压让你在汇报时突然晕倒。抢救花了所有积蓄，大厂螺丝打到头了。", "log-bad"); return true; }
+    if (state.kpi < 30) { endGame("【向社会输送人才】由于绩效连续垫底，HR递给你一份N+1协议。工牌被注销了。", "log-bad"); return true; }
+    if (state.debt > 0 && state.savings < -10) { endGame("【资金断裂】房贷断供，你成了失信被执行人，公司因此解雇了你。", "log-bad"); return true; }
+    if (state.year > 10) {
+        if (state.titleLevel >= 8 && state.hasHouse) endGame(`【财富自由】十年饮冰！你晋升到P${state.titleLevel}，靠着股票在杭州安家，人生赢家！`, "log-good");
+        else endGame(`【平庸是福】十年青春留在了园区。你卡在P${state.titleLevel}，带着${state.savings.toFixed(1)}万回老家过普通生活了。`, "log-sys");
+        return true;
+    }
+    return false;
+}
+
+function endGame(msg, logType) {
+    state.isGameOver = true;
+    document.getElementById("event-title").innerText = "十年一觉大厂梦";
+    document.getElementById("event-text").innerHTML = `<strong>${msg}</strong>`;
+    document.getElementById("choices").innerHTML = `<button onclick="location.reload()">重新投递简历打螺丝</button>`;
+    log(msg, logType);
+}
+
+function passHalfYear() {
+    state.half++;
+    state.savings += (state.salary * 6 * 0.8);
+    
+    state.health += ROLE_CONFIG[state.role].hp_mod;
+    state.kpi += ROLE_CONFIG[state.role].kpi_mod;
+
+    if (state.half > 2) {
+        state.half = 1; state.year++;
+        let livingCost = state.hasHouse ? 4 : 8; 
+        if (state.debt > 0) {
+            let mortgage = state.debt * 0.12; state.savings -= mortgage; state.debt -= mortgage * 0.6;
+        }
+        state.savings -= livingCost;
+        
+        let bonusM = state.kpi >= 90 ? 8 : (state.kpi >= 70 ? 3 : (state.kpi >= 60 ? 1 : 0));
+        if (state.role === 'ops' && state.kpi >= 85) bonusM += 3;
+        
+        state.savings += bonusM * state.salary * 0.8;
+        log(`=== 年终盘点 === 发放了 ${bonusM} 个月年终奖。`, "log-sys");
+
+        if (state.kpi >= 85 && Math.random() > 0.4) {
+            state.titleLevel++; state.salary += 1.5 + (state.titleLevel-5); state.stock += 1000; state.kpi = 65;
+            log(`🎉 晋升答辩通过！升至 P${state.titleLevel}！薪水大涨！`, "log-good");
+        } else if (state.kpi >= 70) {
+            state.salary += 0.2; log("年度普调薪资+0.2w。");
+        } else { state.kpi -= 10; }
+
+        if (state.stock > 0) {
+            let vest = Math.floor(state.stock * 0.25); state.stock -= vest; state.savings += (vest * 100 * 7)/10000;
+            log(`期权解禁套现。`, "log-money");
+        }
+    }
+    updateUI();
+}
+
+function executeChoice(choice) {
+    if (state.isGameOver) return;
+    if (choice.cost > 0 && state.savings < choice.cost && !choice.loanable) return;
+    if (choice.cost > 0 && state.savings < choice.cost && choice.loanable) {
+        state.debt += (choice.cost - state.savings); state.savings = 0;
+    } else if (choice.cost) { state.savings -= choice.cost; }
+
+    state.health = Math.max(0, Math.min(100, state.health + (choice.hp || 0)));
+    state.kpi = Math.max(0, Math.min(100, state.kpi + (choice.kpi || 0)));
+    state.savings += (choice.money || 0);
+    
+    if (choice.setFlag) state.flags[choice.setFlag] = true;
+
+    log(choice.log, choice.hp < 0 ? "log-bad" : "log-good");
+
+    if (!choice.isInstant) passHalfYear();
+    if (checkGameOver()) return;
+
+    if (choice.nextEvent) state.eventQueue.unshift(choice.nextEvent);
+    
+    loadNextEvent();
+}
+
+// ======================== 动态生成器：年度消费与娱乐 ========================
+function getRandomItem(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generateLifestyleEvent() {
+    // 随机奢侈品与土豪游
+    const luxTravel = getRandomItem(["冰岛8日追极光游", "巴黎时装周朝圣之旅", "马尔代夫包下水上屋", "瑞士阿尔卑斯山直升机滑雪", "迪拜帆船酒店跨年"]);
+    const luxBrand = getRandomItem(["始祖鸟Alpha SV冲锋衣(￥8200)", "劳力士黑水鬼腕表(￥11万)", "香奈儿CF经典口盖包(￥6.5万)", "巴黎世家3XL老爹鞋(￥8500)", "LV Keepall旅行袋(￥2.2万)"]);
+    const luxCost = Math.floor(Math.random() * 8 + 8); // 8-15万
+
+    // 随机轻奢与中产游
+    const midTravel = getRandomItem(["三亚亚特兰蒂斯看海", "日本京都宇治抹茶游", "泰国普吉岛包船海钓", "新疆伊犁环线自驾", "长白山滑雪温泉游"]);
+    const midBrand = getRandomItem(["迪桑特专业滑雪服(￥3500)", "Salomon XT-6越野鞋(￥1299)", "Lululemon瑜伽全套装备(￥2500)", "Ralph Lauren老钱风绞花毛衣(￥1690)", "索尼WH-1000XM5降噪耳机(￥2499)"]);
+    const midCost = Math.floor(Math.random() * 3 + 3); // 3-5万
+
+    // 随机穷游与平价消费
+    const lowTravel = getRandomItem(["千岛湖农家乐两日游", "舟山大排档吃海鲜特种兵", "长沙周末网红茶颜悦色打卡", "老家村头土炕躺平", "武功山夜爬看日出"]);
+    const lowBrand = getRandomItem(["优衣库U系列打折款(￥149)", "迪卡侬速干神裤(￥99)", "海澜之家商务套装(￥399)", "拼多多白牌冲锋衣(￥69)", "回力经典款帆布鞋(￥79)"]);
+    const lowCost = 0.5; // 0.5万
+
+    // 随机极客/死宅娱乐
+    const otakuHobby = getRandomItem(["组装一台RTX 5090顶级海景房主机", "给原神/崩铁全角色抽满命满精", "去东京秋叶原狂买手办+看初音演唱会", "买一套极品大疆无人机+索尼A7M4单反全套"]);
+    const otakuCost = Math.floor(Math.random() * 3 + 4); // 4-6万
+
+    return {
+        title: "🛒 年度娱乐与生活方式结算",
+        isInstant: true,
+        text: "一年又快结束了，双十一和年终大促都在向你招手。辛苦打螺丝赚来的血汗钱，总得花点在自己身上。你打算如何安排今年的旅游和购物？",
+        choices: [
+            { text: `【奢华顶配】去${luxTravel}，买${luxBrand}，顿顿吃黑珍珠/米其林餐厅`, cost: luxCost, loanable: true, hp: 50, kpi: 5, log: `你刷爆了信用卡享受了${luxTravel}，穿着新买的${luxBrand}，朋友圈点赞爆了！` },
+            { text: `【轻奢小资】去${midTravel}，买${midBrand}，周末吃顿日料放题`, cost: midCost, loanable: false, hp: 30, log: `你去${midTravel}放松了身心，穿戴着${midBrand}，感觉这钱花得值。` },
+            { text: `【实用主义】去${lowTravel}，买${lowBrand}，日常外卖多加个大鸡腿`, cost: lowCost, hp: 15, log: `主打一个性价比！穿着${lowBrand}去${lowTravel}，平平淡淡才是真。` },
+            { text: `【极致抠门】哪也不去，只穿公司发的文化衫，顿顿吃沙县大酒店和泡面`, cost: 0, hp: -20, kpi: -5, log: "你看着同事们在朋友圈晒旅游，自己躲在出租屋吃泡面，心态有些崩了。" },
+            { text: `【死宅/极客】不出门社交，把钱拿去${otakuHobby}`, cost: otakuCost, loanable: false, hp: 35, log: `三次元社交有什么意思？${otakuHobby}让你获得了极大的多巴胺分泌！` }
+        ]
+    };
+}
+
+// ======================== 剧情库 ========================
+const eventsDB = {
+    "start": {
+        title: "入职第一天：百阿培训",
+        text: "你领到了MacBook和印着花名的工牌。主管拍着你的肩膀：‘咱们部门是核心业务线，拥抱变化，努力拿到你的福报吧！’",
+        choices: [
+            { text: "充满干劲，今晚就开始通宵加班熟悉业务！", hp: -15, kpi: 20, log: "主管对你的狼性态度非常满意！" },
+            { text: "准时 6 点下班，生活和工作要分开。", hp: 10, kpi: -10, log: "第一天就准点走，主管在群里默默记下了一笔。" },
+            { text: "自掏腰包请全组喝星巴克，搞好人际关系", cost: 0.1, hp: 0, kpi: 10, log: "拿人手短，老员工对你的态度变得友善了许多。" },
+            { text: "花大价钱买顶级人体工学椅和外设放工位", cost: 1.5, hp: 15, kpi: 5, log: "装备配齐，虽然花了不少钱，但打螺丝如有神助！" }
+        ]
+    },
+
+    "double_11_arc": {
+        title: "🔥 S级战役：双十一大促",
+        text: "光明顶会议室挂满了红色的横幅‘决战双十一’！各条业务线都已经立下了军令状。系统流量开始疯狂飙升！",
+        choices: [
+            { text: "连夜排查内存泄漏，写页面降级防崩溃方案", role: "frontend", hp: -25, kpi: 30, setFlag: "boss_fav", log: "凌晨峰值期间页面如丝般顺滑，你被全组点赞！" },
+            { text: "发现一个UI不对齐，半夜吼着让前端立刻改代码", role: "pm", hp: -10, kpi: 15, log: "前端差点跟你打起来，但页面最终完美上线。" },
+            { text: "跑去和头部主播连夜撕逼，要来最低破价机制", role: "ops", hp: -30, kpi: 40, money: 2, log: "直播间彻底爆单！GMV达标，你拿到了项目奖金！" },
+            { text: "死卡各部门的超额营销补贴预算，一分不让", role: "finance", hp: -10, kpi: 25, log: "你为公司省下几千万，高层很满意，但业务线恨死你了。" },
+            { text: "买张行军床睡在公司，只要搞不死就往死里搞", role: "any", hp: -30, kpi: 20, log: "你的身体严重透支，但混到了一个‘奋斗标兵’称号。" },
+            { text: "偷偷请病假，跑去三亚躲过最卷的半个月", role: "any", hp: 15, kpi: -30, log: "你去了三亚冲浪，回来发现你的业务盘子被人接管了。" },
+            { text: "自掏腰包给全团队点豪华夜宵，搞好人际关系", role: "any", cost: 0.5, hp: 5, kpi: 15, log: "大家吃人嘴软，你在团队里的威望直线上升。" },
+            { text: "上班摸鱼看盘，结果双十一买的基金亏惨了", role: "any", hp: -10, kpi: -5, money: -2, log: "不仅没干活，钱还变少了，真是雪上加霜。" }
+        ]
+    },
+
+    "demand_change": {
+        title: "⚠️ 突发：老板拍脑门的需求",
+        text: "离大版本上线还有2天，大老板看了一眼竞品，突然在群里发话：‘能不能把我们的APP首页改成短视频信息流？做不到就别上线。’",
+        choices: [
+            { text: "咬牙重写底层路由，用React快速撸个组件出来", role: "frontend", hp: -20, kpi: 20, log: "你两天爆肝撸完了代码，但留下了巨大的技术债。" },
+            { text: "连夜画原型，疯狂画饼安抚前端开发", role: "pm", hp: -15, kpi: 25, log: "你凭借三寸不烂之舌，忽悠前端兄弟为你通了两个宵。" },
+            { text: "立刻调整首页商家的坑位售卖逻辑，要求重新招商", role: "ops", hp: -25, kpi: 15, log: "你得罪了一大批老商家，但保住了老板要的效果。" },
+            { text: "甩出合规流程，拒绝这种无审批的突发项目", role: "finance", hp: 0, kpi: 10, log: "老板很生气，但流程无可挑剔，需求被延期了。" },
+            { text: "在大群直接怼老板：‘这根本不符合常理！’", role: "any", hp: 0, kpi: -50, setFlag: "fire_risk", log: "全群鸦雀无声。你成了传奇，也登上了裁员大名单。" },
+            { text: "假装周末没看见消息，手机直接关机", role: "any", hp: 10, kpi: -20, log: "你度过了一个美好的周末，周一挨了一顿臭骂。" },
+            { text: "用AI一键生成个辣眼睛的Demo糊弄过去", role: "any", hp: 0, kpi: 0, log: "老板看了沉默很久，居然说‘先按这个方向试水’。" },
+            { text: "立刻开始在上班时间改简历，准备提桶跑路", role: "any", hp: 5, kpi: -15, log: "你的心已经不在公司了，开始疯狂投递简历。" }
+        ]
+    },
+
+    "performance_361": {
+        title: "🔪 修罗场：361绩效面谈",
+        text: "主管把你叫进小黑屋。叹了口气说：‘你今年很辛苦，但隔壁组老王家里刚生二胎，房贷压力大。今年团队的那个‘1’（末位），你能不能发扬一下风格背个锅？’",
+        choices: [
+            { text: "拿出Github上的高星开源贡献证明自己的技术深度", role: "frontend", hp: -5, kpi: 15, log: "主管看不懂代码，但大受震撼，末位给了别人。" },
+            { text: "威胁说要把手里的大客户资源全带去竞品公司", role: "ops", hp: -5, kpi: 25, log: "主管吓出了一身冷汗，赶紧给你改成了正常绩效。" },
+            { text: "甩出极其炸裂的DAU数据报表打他脸", role: "pm", hp: -5, kpi: 20, log: "数据不会骗人！你的产品涨势猛，他没法强按牛头。" },
+            { text: "掏出业务团队的财务违规证据作为底牌", role: "finance", hp: 0, kpi: 20, log: "你抓住了团队软肋，主管反而求你高抬贵手。" },
+            { text: "忍气吞声接受垫底，换取明年的口头承诺", role: "any", hp: -10, kpi: -40, setFlag: "pua_victim", log: "你年终奖全无，成为了职场大冤种。" },
+            { text: "当场掏出手机录音，准备去HRG那里鱼死网破", role: "any", hp: -5, kpi: 0, log: "主管态度软化，把末位给了别人，但你也被边缘化了。" },
+            { text: "提出条件：背锅可以，给我批 15 天带薪假", role: "any", hp: 15, kpi: -30, log: "你达成了肮脏的交易，虽然没年终奖，但换来了半个月自由。" },
+            { text: "情绪崩溃，在办公室大哭一场引来围观", role: "any", hp: -20, kpi: -10, log: "丢尽了脸面，但主管怕出事，没敢把最低绩效给你。" }
+        ]
+    },
+
+    "life_house": {
+        title: "🏠 人生大事：定居买房",
+        isInstant: true,
+        text: "打螺丝几年，你想在公司附近有个自己的窝。未来科技城附近一套二手房首付需要 150 万，每月还要还贷。",
+        choices: [
+            { text: "掏空六个钱包，首付150万上车！", cost: 150, loanable: true, hp: 20, kpi: 15, setFlag: "house_owner", log: "恭喜拥有了自己的房子！为了还贷，你干活更卖命了。" },
+            { text: "买不起房，怒提一辆25万的特斯拉Model 3代步", cost: 25, loanable: true, hp: 30, log: "每天开电车上下班，通勤体验大幅提升。" },
+            { text: "把钱全丢进股市，搏一搏单车变摩托", cost: 20, loanable: false, money: Math.random() > 0.5 ? 30 : -20, hp: -10, log: "股市如赌场，这波操作让你心脏狂跳。" },
+            { text: "攒钱才是王道，继续当租房一族", cost: 0, hp: -5, log: "房东半夜通知你涨房租，你感到一阵心酸。" },
+            { text: "回老家省会全款买一套大三居", cost: 100, loanable: true, hp: 25, log: "虽然不在工作地，但心里有了底气，随时可以提桶跑路回去。" }
+        ]
+    },
+    
+    "life_health": {
+        title: "🏥 年度体检：生命的警告",
+        isInstant: true,
+        text: "体检报告下来了，多项指标飘红：颈椎变直、重度脂肪肝。医生严肃建议你立刻休息。",
+        choices: [
+            { text: "花3万块办个高端健身卡+请私教", cost: 3, loanable: false, hp: 40, kpi: 5, log: "合理的锻炼让你的身体机能恢复了不少。" },
+            { text: "请年假去大理躺平半个月", cost: 1, loanable: false, hp: 30, kpi: -15, log: "苍山洱海治愈了你，但回来发现需求堆积如山。" },
+            { text: "买点两千块的进口护肝片吃吃", cost: 0.2, hp: 10, log: "吃点保健品买个心理安慰。" },
+            { text: "当做没看见，只要没死就继续卷", cost: 0, hp: -15, kpi: 10, log: "你把体检报告垫了显示器，继续熬夜写文档。" },
+            { text: "开始沉迷老中医针灸拔罐理疗", cost: 0.5, hp: 20, log: "后背全紫了，但在办公室逢人就说这招有用。" }
+        ]
+    }
+};
+
+const randomPool = [
+    { 
+        title: "跨部门甩锅大会", 
+        text: "线上出了一个Bug，导致大量客诉。复盘会上，大家都在找‘背锅侠’。", 
+        choices: [ 
+            { text: "立刻甩锅给上游数据接口不规范", hp: -5, kpi: 5, log: "你凭本事甩了锅，全身而退。" }, 
+            { text: "主动承担责任并给出详细改进方案", hp: -10, kpi: 15, log: "虽然扣了绩效，但大领导觉得你有担当。" },
+            { text: "装傻充愣，一问三不知", hp: 5, kpi: -10, log: "大家都觉得你是个菜鸟，懒得跟你计较。" },
+            { text: "顺势把锅甩给已经离职的前同事", hp: 0, kpi: 0, log: "反正他已经走了，死无对证。" },
+            { text: "说是大环境的网络波动导致的", hp: -5, kpi: -5, log: "大家都知道你在扯淡，但也没证据反驳。" }
+        ] 
+    },
+    { 
+        title: "内部活水邀请", 
+        text: "隔壁团队看中了你打螺丝的速度，邀请你‘活水’（内部转岗）过去当核心骨干。", 
+        choices: [ 
+            { text: "果断跳过去升职加薪", hp: -10, kpi: 20, log: "新团队坑很多，但你成功拿到了带人管理的权限。" }, 
+            { text: "婉拒，留在这边等期权", hp: 5, kpi: -5, log: "你选择了安逸，留在了舒适区。" },
+            { text: "拿着邀请去跟现在的主管逼宫要资源", hp: -15, kpi: 10, log: "主管勉强给你加了点薪水，但也开始防备你。" },
+            { text: "推荐组里一直摸鱼的同事过去‘祸害’他们", hp: 5, kpi: 5, log: "成功送走了一尊大佛，组里空气都清新了。" },
+            { text: "假装答应，过去刺探竞品业务情报", hp: -10, kpi: -10, log: "搞砸了两边的人际关系，里外不是人。" }
+        ] 
+    },
+    { 
+        title: "脉脉上的匿名爆料", 
+        text: "有人在脉脉上匿名爆料你们组压榨员工，还点名了主管。主管正在严查是谁发的。", 
+        choices: [ 
+            { text: "疯狂附和，偷偷在下面开小号盖楼吐槽", hp: 10, kpi: -5, log: "吐槽让你神清气爽。" }, 
+            { text: "主动向主管表忠心，发毒誓说自己绝对没发", hp: -5, kpi: 10, log: "主管虽然半信半疑，但对你的态度好了点。" },
+            { text: "截图发给HRG赚取内部举报奖励", hp: -10, kpi: 15, money: 1, log: "你拿到了奖金，但良心有点痛。" },
+            { text: "趁乱造谣，说主管和别的部门有八卦", hp: 15, kpi: -15, log: "水被你彻底搅浑了，大家都在疯狂吃瓜。" },
+            { text: "在工位上大声斥责发帖人，做戏给老板看", hp: -5, kpi: 5, log: "同事们对你投来鄙夷的目光，但老板暗爽。" }
+        ] 
+    },
+    { 
+        title: "折磨人的周报文化", 
+        text: "到了周五晚上了，主管要求这周的周报必须写够1000字，并且要有‘底层逻辑’和‘抓手’。", 
+        choices: [ 
+            { text: "用大模型生成满篇黑话的高端周报", hp: 0, kpi: 10, log: "‘赋能、对齐、颗粒度’...主管看懵了，觉得你很高深。" }, 
+            { text: "老老实实写自己拧了多少颗螺丝、写了多少文档", hp: -5, kpi: -10, log: "主管觉得你没有‘思考深度’，打回重写。" },
+            { text: "把上周的周报打乱顺序再交一遍", hp: 5, kpi: -15, log: "主管发现了，在群里@你狠批了一顿。" },
+            { text: "花三个小时精心排版，做成精美PPT上交", hp: -15, kpi: 20, log: "你卷死了所有人，成为了组内的‘周报模板’。" },
+            { text: "写了一首打油诗嘲讽加班文化上交", hp: 20, kpi: -30, log: "你成了部门的整活王，但绩效被打了个底朝天。" }
+        ] 
+    }
+];
+
+function loadNextEvent() {
+    let currentEvent;
+    
+    // 强制每年年底（下半年）触发年度消费选择，动态生成！
+    if (state.half === 2 && !state.flags[`lifestyle_y${state.year}`]) {
+        state.flags[`lifestyle_y${state.year}`] = true;
+        currentEvent = generateLifestyleEvent();
+    } else if (state.eventQueue.length > 0) {
+        let eventId = state.eventQueue.shift();
+        if (eventsDB[eventId]) currentEvent = eventsDB[eventId];
+    }
+
+    if (!currentEvent) {
+        // 剧情时间轴
+        if (state.year === 2 && state.half === 2) currentEvent = eventsDB["double_11_arc"];
+        else if (state.year === 3 && state.half === 1) currentEvent = eventsDB["demand_change"];
+        else if (state.year === 4 && state.half === 2) currentEvent = eventsDB["performance_361"];
+        else if (state.year >= 4 && !state.hasHouse && Math.random() > 0.8) currentEvent = eventsDB["life_house"];
+        else if (state.health < 45 && Math.random() > 0.6) currentEvent = eventsDB["life_health"];
+        else currentEvent = randomPool[Math.floor(Math.random() * randomPool.length)];
+    }
+
+    renderEventUI(currentEvent);
+}
+
+function renderEventUI(eventObj) {
+    document.getElementById("event-title").innerText = eventObj.title;
+    document.getElementById("event-text").innerHTML = eventObj.text;
+    
+    const choicesDiv = document.getElementById("choices");
+    choicesDiv.innerHTML = "";
+    
+    eventObj.choices.forEach(choice => {
+        if (choice.role && choice.role !== "any" && choice.role !== state.role) return;
+
+        let canAfford = true;
+        let affordText = "";
+        if (choice.cost > 0) {
+            if (state.savings < choice.cost && !choice.loanable) {
+                canAfford = false; affordText = ` <span style='color:red'>(存款需满 ${choice.cost}万)</span>`;
+            } else if (state.savings < choice.cost && choice.loanable) {
+                affordText = ` <span style='color:#f39c12'>(可贷款)</span>`;
+            } else {
+                affordText = ` <span style='color:#7f8c8d'>(花费 ${choice.cost}万)</span>`;
+            }
+        }
+        
+        let roleTag = "";
+        if (choice.role && choice.role !== "any") {
+            roleTag = `<span class="role-tag-in-choice">[职业专属]</span> `;
+        }
+
+        const btn = document.createElement("button");
+        btn.innerHTML = `<strong>${roleTag}${choice.text}</strong>${affordText}`;
+        if (!canAfford) btn.disabled = true;
+
+        btn.onclick = () => {
+            if (choice.setFlag === "house_owner") state.hasHouse = true;
+            executeChoice({ ...choice, isInstant: eventObj.isInstant });
+        };
+        choicesDiv.appendChild(btn);
+    });
+}
+
+function startGame(selectedRole) {
+    state.role = selectedRole;
+    state.roleName = ROLE_CONFIG[selectedRole].name;
+    document.getElementById('role-screen').style.display = 'none';
+    
+    updateUI();
+    state.eventQueue.push("start");
+    loadNextEvent();
+}
+</script>
+</body>
+</html>
